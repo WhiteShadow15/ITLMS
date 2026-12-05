@@ -233,7 +233,7 @@ services:
     # under real video, not just run slowly.
     shm_size: 512m
     environment:
-      EGRESS_CONFIG: |
+      EGRESS_CONFIG_BODY: |
         log_level: info
         api_key: ${LIVEKIT_API_KEY:?Set LIVEKIT_API_KEY in deploy/docker/.env}
         api_secret: ${LIVEKIT_API_SECRET:?Set LIVEKIT_API_SECRET in deploy/docker/.env}

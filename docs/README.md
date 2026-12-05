@@ -22,6 +22,8 @@ Start with [../README.md](../README.md) for what the system is and how to run it
 | Doc | Covers |
 |---|---|
 | [05-local-setup.md](05-local-setup.md) | Run it on one machine, troubleshooting |
+| [39-project-overview-and-local-run.md](39-project-overview-and-local-run.md) | One-page tour of the services, easy-to-break rules, and a Windows full-stack run with fixes |
+| [40-setup-log-2026-12.md](40-setup-log-2026-12.md) | What was done on the Windows machine in December 2026, the unfinished internet exposure, and the one-command Ubuntu installer (`deploy/scripts/setup-ubuntu.sh`) |
 | [07-deployment-guide.md](07-deployment-guide.md) | Production additions, updating a server by hand |
 | [02-documentation-review.md](02-documentation-review.md) | Departures from the original PDF, open items, limitations |
 
