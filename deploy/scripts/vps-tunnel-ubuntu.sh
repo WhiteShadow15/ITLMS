@@ -198,7 +198,7 @@ certbot certonly --webroot -w /var/www/certbot -d "$DOMAIN" \
 mkdir -p /etc/letsencrypt/renewal-hooks/deploy
 printf '#!/bin/sh\nsystemctl reload nginx\n' > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
 chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
-write_nginx_conf "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" "/etc/letsencrypt/live/${DOMAIN}/privkey.pem"
+write_nginx_conf "/etc/letsencrypt/live/itilms-${DOMAIN}/fullchain.pem" "/etc/letsencrypt/live/itilms-${DOMAIN}/privkey.pem"
 apply_nginx
 
 # --------------------------------------------------------------------- firewall

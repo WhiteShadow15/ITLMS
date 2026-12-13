@@ -42,3 +42,7 @@ docs/report/
 docs/**/*.docx
 docs/**/*.doc
 docs/**/*.pdf
+
+# WireGuard tunnel file for this computer: contains a private key
+deploy/scripts/itilms-pc-tunnel.conf
+*.conf.key
