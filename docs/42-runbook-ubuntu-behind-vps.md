@@ -3,7 +3,7 @@
 Every step, with its command, to put IT-ILMS on the internet like this:
 
 ```
-Browser ──https://app.example.com──► VPS   (domain, HTTPS certificate, nginx)
+Browser ──https://sprintit.in──► VPS   (domain, HTTPS certificate, nginx)
                                        │   WireGuard tunnel (the app server dials OUT)
                                        ▼
                          Ubuntu server  (the whole app, no public web ports)
@@ -13,7 +13,9 @@ Browser ──https://app.example.com──► VPS   (domain, HTTPS certificate,
 - The **Ubuntu server** runs everything (12 services, databases, Kafka, LiveKit, the web app). It opens no public web ports.
 - Background and trade-offs: [41-vps-tunnel.md](41-vps-tunnel.md). Production notes: [07-deployment-guide.md](07-deployment-guide.md).
 
-Placeholders used below: `app.example.com` (your domain), `<VPS_IP>` (the VPS public IPv4), `you@example.com` (an email for certificate notices). Replace them. Commands marked **VPS** run on the VPS, **Ubuntu** on the app server, **PC** on your own computer.
+Values used below: domain `sprintit.in`, VPS public IPv4 `187.127.145.63`, certificate email `sarang.gidde03@gmail.com`. Every command can be copied as it is. Commands marked **VPS** run on the VPS, **Ubuntu** on the app server, **PC** on your own computer.
+
+Where things stand: the domain already points at the VPS and the VPS front door has been set up once, with the app running on a Windows computer behind it. This runbook moves the app to an Ubuntu server, so the VPS only needs a new tunnel file (step 2.5). Steps 1 to 2.4 are kept so the setup can be repeated from scratch.
 
 Never commit `deploy/docker/.env`, the tunnel file, or any password.
 
@@ -33,25 +35,27 @@ Never commit `deploy/docker/.env`, the tunnel file, or any password.
 1. Find where the domain's DNS is actually managed. If a DNS editor says "DNS is managed at another provider" or is marked "Inactive", changes there are ignored. The nameservers decide:
 
    ```bash
-   nslookup -type=NS example.com
+   nslookup -type=NS sprintit.in
    ```
 
    Edit the records at the provider the nameservers belong to. Switching nameservers moves **all** records, including mail, so copy any you need first.
 
-2. Add an **A record** for a subdomain (recommended, so the main website is not touched):
+   For `sprintit.in` the nameservers are Hostinger's (`ns1.dns-parking.com`, `ns2.dns-parking.com`), so records are edited in Hostinger hPanel, under the domain's DNS settings.
+
+2. The record that is in place (already done):
 
    | Type | Name | Value |
    |---|---|---|
-   | A | `app` | `<VPS_IP>` |
+   | A | `@` | `187.127.145.63` |
 
-   If you use Cloudflare DNS, set the cloud to **DNS only** (grey). The proxy hides the VPS address, which breaks live-class video and the script's DNS check.
+   `www.sprintit.in` and `interview.sprintit.in` still point at Hostinger's web hosting, and the mail records are unchanged. If you ever use Cloudflare DNS instead, set the cloud to **DNS only** (grey): the proxy hides the VPS address, which breaks live-class video and the script's DNS check.
 
-3. A bare domain cannot have an A record next to an existing ALIAS or CNAME at the same name; using the bare domain means deleting that record, which takes down whatever site it served.
+3. A bare domain cannot have an A record next to an ALIAS or CNAME at the same name. The old ALIAS for `sprintit.in` was deleted to make room, which took the previous website at the bare domain offline. A website that should come back needs another name, such as `www`.
 
-4. Check it (the answer must be `<VPS_IP>`; it can take minutes to hours):
+4. Check it (the answer must be `187.127.145.63`; it can take minutes to hours):
 
    ```bash
-   nslookup app.example.com 1.1.1.1
+   nslookup sprintit.in 1.1.1.1
    ```
 
 ## 2. VPS: the front door
@@ -61,7 +65,7 @@ Never commit `deploy/docker/.env`, the tunnel file, or any password.
 2. Copy the script to the VPS (**PC**):
 
    ```powershell
-   scp deploy/scripts/vps-tunnel-ubuntu.sh root@<VPS_IP>:~/
+   scp deploy/scripts/vps-tunnel-ubuntu.sh root@187.127.145.63:~/
    ```
 
 3. **VPS** (optional but wise on a server that hosts other sites): back up nginx and look at what already answers.
@@ -74,16 +78,20 @@ Never commit `deploy/docker/.env`, the tunnel file, or any password.
    nginx -T | grep -n server_name
    ```
 
-4. **VPS**: check the domain resolves to this server. Continue only when it prints `<VPS_IP>`:
+4. **VPS**: check the domain resolves to this server. Continue only when it prints `187.127.145.63`:
 
    ```bash
-   getent ahostsv4 app.example.com | head -1
+   getent ahostsv4 sprintit.in | head -1
    ```
 
-5. **VPS**: run the script.
+5. **VPS**: run the script. **The VPS already has a tunnel for the Windows computer**, and the script keeps an existing tunnel as it is. To issue a new tunnel file for the Ubuntu server, remove the old tunnel first. This disconnects the Windows computer:
 
    ```bash
-   sudo DOMAIN=app.example.com LETSENCRYPT_EMAIL=you@example.com bash vps-tunnel-ubuntu.sh
+   systemctl stop wg-quick@itilms0 && rm -f /etc/wireguard/itilms0.conf /root/itilms-pc-tunnel.conf
+   ```
+
+   ```bash
+   sudo DOMAIN=sprintit.in LETSENCRYPT_EMAIL=sarang.gidde03@gmail.com bash vps-tunnel-ubuntu.sh
    ```
 
    It installs WireGuard (and nginx/certbot only if missing), creates the tunnel `itilms0` (VPS `10.8.0.1` ⇄ app server `10.8.0.2`), forwards LiveKit media (7881/tcp, 7882/udp) into the tunnel, adds one nginx site, gets a Let's Encrypt certificate under its own name, and writes `/root/itilms-pc-tunnel.conf`. It never removes other sites, never restarts nginx, and never switches a firewall on.
@@ -93,11 +101,11 @@ Never commit `deploy/docker/.env`, the tunnel file, or any password.
 6. Copy the tunnel file to the app server, then delete it from the VPS. It holds a private key: **never `cat` it or paste it anywhere.** From the Ubuntu server:
 
    ```bash
-   scp root@<VPS_IP>:/root/itilms-pc-tunnel.conf /root/itilms-pc-tunnel.conf
+   scp root@187.127.145.63:/root/itilms-pc-tunnel.conf /root/itilms-pc-tunnel.conf
    ```
 
    ```bash
-   ssh root@<VPS_IP> 'shred -u /root/itilms-pc-tunnel.conf'
+   ssh root@187.127.145.63 'shred -u /root/itilms-pc-tunnel.conf'
    ```
 
    (A direct server-to-server copy needs SSH access between them; otherwise `scp` it to your PC and on to the Ubuntu server, then delete the PC copy too.)
@@ -121,7 +129,7 @@ Private repository: use a token or deploy key on the server.
 No provider firewall change is needed on this server: it only dials out.
 
 ```bash
-sudo PUBLIC_HOST=app.example.com TUNNEL_CONF=/root/itilms-pc-tunnel.conf bash deploy/scripts/setup-ubuntu.sh
+sudo PUBLIC_HOST=sprintit.in TUNNEL_CONF=/root/itilms-pc-tunnel.conf bash deploy/scripts/setup-ubuntu.sh
 ```
 
 It takes 15 to 30 minutes. In order, it:
@@ -130,7 +138,7 @@ It takes 15 to 30 minutes. In order, it:
 3. creates `deploy/docker/.env` with random secrets, the public URLs, and LiveKit bound to the tunnel address;
 4. builds every jar, then builds and starts the Docker stack and waits until every container is healthy;
 5. puts nginx on the tunnel address `10.8.0.2:8081` only (`/`, `/api`, `/livekit`);
-6. runs checks (web app, gateway health, an admin login, the egress container, and `https://app.example.com/` through the VPS);
+6. runs checks (web app, gateway health, an admin login, the egress container, and `https://sprintit.in/` through the VPS);
 7. prints the address and the admin password and saves them to `/root/itilms-credentials.txt` (root only).
 
 Useful options (put them before `bash`): `WITH_PISTON=0` skips the optional Piston code runner and saves about 1 GB of RAM. Add `--skip-build` at the end to reuse existing jars on a re-run. The script is safe to run again; it only fills in what is missing.
@@ -170,10 +178,10 @@ Both should show a handshake and `200`.
 **PC** (or any machine): the public address.
 
 ```bash
-curl -sI https://app.example.com/ | head -1
+curl -sI https://sprintit.in/ | head -1
 ```
 
-Open `https://app.example.com`, sign in as the admin with the email and password the installer printed.
+Open `https://sprintit.in`, sign in as the admin with the email and password the installer printed.
 
 ## 6. Test live-class video
 
@@ -220,7 +228,7 @@ Media takes a different path (UDP) from the web page, so test it separately: fro
 | Status | `docker compose -f deploy/docker/docker-compose.yml ps` |
 | Logs of one service | `docker compose -f deploy/docker/docker-compose.yml logs -f --tail 100 identity-service` |
 | Restart one service | `docker compose -f deploy/docker/docker-compose.yml restart identity-service` |
-| Update to the latest code | `git pull` then `sudo PUBLIC_HOST=app.example.com TUNNEL_CONF=/root/itilms-pc-tunnel.conf bash deploy/scripts/setup-ubuntu.sh` (needs the tunnel file again; or only: `mvn -B -ntp -DskipTests clean package` then `docker compose -f deploy/docker/docker-compose.yml up -d --build`) |
+| Update to the latest code | `git pull` then `sudo PUBLIC_HOST=sprintit.in TUNNEL_CONF=/root/itilms-pc-tunnel.conf bash deploy/scripts/setup-ubuntu.sh` (needs the tunnel file again; or only: `mvn -B -ntp -DskipTests clean package` then `docker compose -f deploy/docker/docker-compose.yml up -d --build`) |
 | After a reboot | Nothing: Docker, WireGuard and nginx start on their own, in that order |
 | Certificate renewal | Automatic, on the VPS. Check: `sudo certbot certificates` |
 
@@ -271,7 +279,7 @@ sudo rm /etc/nginx/sites-enabled/itilms-front /etc/nginx/sites-available/itilms-
 - The app on a **public Ubuntu server with its own domain and certificate**, no VPS: run `setup-ubuntu.sh` without `TUNNEL_CONF`:
 
   ```bash
-  sudo PUBLIC_HOST=app.example.com LETSENCRYPT_EMAIL=you@example.com bash deploy/scripts/setup-ubuntu.sh
+  sudo PUBLIC_HOST=sprintit.in LETSENCRYPT_EMAIL=sarang.gidde03@gmail.com bash deploy/scripts/setup-ubuntu.sh
   ```
 
   The domain's A record must point at that server, and its provider firewall must allow 22, 80, 443 (TCP), 7881 (TCP) and 7882 (UDP).
