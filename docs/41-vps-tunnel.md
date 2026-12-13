@@ -15,7 +15,7 @@ Why WireGuard and not an SSH tunnel: live-class video uses UDP, which an SSH tun
 
 ## What you need
 
-- A VPS with Ubuntu 22.04 or 24.04 and a public IPv4. It runs only nginx and WireGuard, so the smallest plan is enough.
+- A VPS with Ubuntu or Debian and a public IPv4. It runs only nginx and WireGuard, so the smallest plan is enough. The script is safe on a server that already hosts other sites: it adds one nginx site for the domain, uses its own WireGuard interface (`itilms0`), reloads nginx instead of restarting it, removes nothing, and never switches a firewall on.
 - A domain whose **A record points at the VPS**. For a bare domain, replace any existing record that points at Hostinger shared hosting.
 - Hostinger hPanel firewall (if switched on) allowing 22, 80, 443 (TCP), 7881 (TCP), 7882 and 51820 (UDP).
 - This computer: the stack running (`start.ps1` done once), nginx unzipped in `C:\tools\nginx`, Docker Desktop.
@@ -62,4 +62,4 @@ Check the tunnel from the VPS: `sudo wg show` (a recent handshake) and `curl -s 
 
 ## Undo
 
-On the computer: `& 'C:\Program Files\WireGuard\wireguard.exe' /uninstalltunnelservice itilms`, remove the three `ITILMS tunnel ...` firewall rules, delete `C:\tools\nginx\conf\tunnel.conf` and its `include` line, and restore the local URLs in `.env` (table in [40-setup-log-2026-12.md](40-setup-log-2026-12.md)). On the VPS: `systemctl disable --now wg-quick@wg0`, remove `/etc/nginx/sites-enabled/itilms-front`.
+On the computer: `& 'C:\Program Files\WireGuard\wireguard.exe' /uninstalltunnelservice itilms`, remove the three `ITILMS tunnel ...` firewall rules, delete `C:\tools\nginx\conf\tunnel.conf` and its `include` line, and restore the local URLs in `.env` (table in [40-setup-log-2026-12.md](40-setup-log-2026-12.md)). On the VPS: `systemctl disable --now wg-quick@itilms0`, `rm /etc/wireguard/itilms0.conf`, remove `/etc/nginx/sites-enabled/itilms-front` and `/etc/nginx/sites-available/itilms-front`, then `systemctl reload nginx`.
