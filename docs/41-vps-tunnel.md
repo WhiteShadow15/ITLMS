@@ -52,6 +52,31 @@ Why WireGuard and not an SSH tunnel: live-class video uses UDP, which an SSH tun
 
 Check the tunnel from the VPS: `sudo wg show` (a recent handshake) and `curl -s -o /dev/null -w '%{http_code}' http://10.8.0.2:8081/` (200).
 
+## Running the app on an Ubuntu server instead of Windows
+
+The machine at the other end of the tunnel can be an Ubuntu 22.04 or 24.04 server. The VPS, its domain and its certificate stay exactly as they are; only the machine that runs the app changes. [`setup-ubuntu.sh`](../deploy/scripts/setup-ubuntu.sh) has a tunnel mode for this.
+
+1. Get the tunnel file onto the Ubuntu server, from the VPS (`/root/itilms-pc-tunnel.conf`), or reuse the file the Windows computer used. Then switch the Windows tunnel off, because two machines cannot use the same tunnel address:
+
+   ```powershell
+   & 'C:\Program Files\WireGuard\wireguard.exe' /uninstalltunnelservice itilms
+   ```
+
+   If the file is gone, make a new one on the VPS: `systemctl stop wg-quick@itilms0 && rm /etc/wireguard/itilms0.conf /root/itilms-pc-tunnel.conf`, then run `vps-tunnel-ubuntu.sh` again. This disconnects the old computer.
+
+2. On the Ubuntu server:
+
+   ```bash
+   git clone <repo-url> itilms && cd itilms && git checkout feat/harshal
+   sudo PUBLIC_HOST=example.com TUNNEL_CONF=/path/to/itilms-pc-tunnel.conf bash deploy/scripts/setup-ubuntu.sh
+   ```
+
+   It installs Docker, JDK 21, Maven, nginx and WireGuard; brings up the tunnel; creates `.env` with random secrets; builds and starts the stack; and puts nginx on the tunnel address `10.8.0.2:8081`. LiveKit media ports are bound to the tunnel address, not the public one. The server opens **no public web ports**. At the end it tests the app locally and through `https://<domain>/`.
+
+3. Move the data if you need it: this is a new, empty system with a new admin password. The databases are not copied from the Windows computer.
+
+On this machine the application's media still passes through the VPS, but the Ubuntu server's own upload speed now sets the limit, which is usually better than a home connection.
+
 ## Limits
 
 - **The computer must be on**, with Docker running and nginx started. With the tunnel down, visitors get a 502 from the VPS. nginx on Windows is started by hand and does not return after a reboot; the WireGuard tunnel does.
