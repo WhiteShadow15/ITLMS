@@ -193,7 +193,9 @@ ln -sf /etc/nginx/sites-available/itilms-front /etc/nginx/sites-enabled/itilms-f
 apply_nginx
 
 log "Requesting the Let's Encrypt certificate for $DOMAIN"
-certbot certonly --webroot -w /var/www/certbot -d "$DOMAIN" \
+# Own certificate name, so an older certificate for the same domain (kept under live/$DOMAIN)
+# can never be picked up by mistake.
+certbot certonly --webroot -w /var/www/certbot -d "$DOMAIN" --cert-name "itilms-${DOMAIN}" \
   --non-interactive --agree-tos -m "$EMAIL" --keep-until-expiring
 mkdir -p /etc/letsencrypt/renewal-hooks/deploy
 printf '#!/bin/sh\nsystemctl reload nginx\n' > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
