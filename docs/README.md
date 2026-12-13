@@ -24,6 +24,7 @@ Start with [../README.md](../README.md) for what the system is and how to run it
 | [05-local-setup.md](05-local-setup.md) | Run it on one machine, troubleshooting |
 | [39-project-overview-and-local-run.md](39-project-overview-and-local-run.md) | One-page tour of the services, easy-to-break rules, and a Windows full-stack run with fixes |
 | [40-setup-log-2026-12.md](40-setup-log-2026-12.md) | What was done on the Windows machine in December 2026, the unfinished internet exposure, and the one-command Ubuntu installer (`deploy/scripts/setup-ubuntu.sh`) |
+| [42-runbook-ubuntu-behind-vps.md](42-runbook-ubuntu-behind-vps.md) | Step-by-step runbook with every command: domain DNS, VPS front door, Ubuntu app server, verification, hardening, updates, troubleshooting, undo |
 | [41-vps-tunnel.md](41-vps-tunnel.md) | Keep the app on your own computer and use a VPS plus domain as the public front door, over a WireGuard tunnel |
 | [07-deployment-guide.md](07-deployment-guide.md) | Production additions, updating a server by hand |
 | [02-documentation-review.md](02-documentation-review.md) | Departures from the original PDF, open items, limitations |
